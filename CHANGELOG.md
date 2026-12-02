@@ -19,6 +19,20 @@ Những cập nhật gần đây của TRAV-AI, viết cho người dùng. Mới
 
 ---
 
+## Phiên bản 02/12/2026 — AI Import NCC: sửa được phần "Điều kiện chung"
+
+### 🔧 Đã khắc phục
+- **Phần "Điều kiện chung" trong bản xem trước không sửa được.** Sau khi AI bóc xong báo giá, mọi
+  ô khác đều gõ đè được, riêng khối "Điều kiện chung" chỉ hiện ra để đọc. Đây lại đúng là phần
+  được ghi vào ô "Ghi chú" của nhà cung cấp khi lưu, nên AI bóc thừa một dòng rác hay sót một
+  điều kiện là bạn phải sang hệ thống gõ lại bằng tay toàn bộ.
+  Nay mỗi dòng điều kiện là một ô sửa được: gõ đè để sửa, bấm dấu **×** để bỏ dòng thừa, bấm
+  **"Thêm dòng"** để ghi thêm. Dòng nào để trống sẽ được bỏ qua khi lưu.
+- **AI không bóc được điều kiện nào thì trước đây mất luôn chỗ để ghi.** Khối "Điều kiện chung"
+  bị ẩn hẳn khi trống — đúng lúc bạn cần tự nhập nhất. Nay khối vẫn hiện kèm nút "Thêm dòng".
+
+---
+
 ## Phiên bản 16/11/2026 — Trang Hướng dẫn mở lại được
 
 ### 🔧 Đã khắc phục

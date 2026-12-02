@@ -137,13 +137,15 @@ Trên tab của những file còn thiếu cũng có thêm **badge cam ⚠ kèm c
 
 #### Bước 8 — Kiểm tra lại thông tin và bảng giá
 
-Bên dưới cảnh báo là hai phần bạn có thể sửa trực tiếp:
+Bên dưới cảnh báo là ba phần bạn có thể sửa trực tiếp:
 
 **Khối "Thông tin nhà cung cấp"** — các ô: Tên NCC, Loại dịch vụ, **SĐT (có dấu \* đỏ vì bắt buộc)**, Email, Địa chỉ, Tỉnh/TP, Website, Người liên hệ, Năm áp dụng. Ô nào AI bóc thiếu hoặc sai, bạn gõ đè lên là được.
 
 **Các bảng giá** — AI giữ nguyên cách trình bày của bảng gốc, mỗi bảng trong file thành một bảng riêng kèm tiêu đề và dòng ghi rõ *"N dòng × M cột"*. **Mọi ô trong bảng đều sửa được**: bấm vào ô, ô sẽ viền xanh lên cho bạn gõ lại. Hãy rà nhanh các con số quan trọng — AI đọc từ file nên vẫn có thể nhầm, nhất là khi bảng gốc trình bày rối.
 
-Nếu file gốc có ghi **điều kiện chung** (chính sách huỷ, phụ thu, thời hạn áp dụng…), chúng nằm ở khối **"Điều kiện chung"** phía dưới bảng giá.
+**Khối "Điều kiện chung"** — nằm dưới bảng giá, gom những dòng như chính sách huỷ, phụ thu ngày lễ, thời hạn áp dụng. **Mỗi dòng là một ô sửa được**: gõ đè để sửa, bấm dấu **×** bên phải để bỏ dòng thừa, bấm **"Thêm dòng"** để ghi thêm điều kiện AI bóc sót. Khối này luôn hiện, kể cả khi AI không bóc được dòng nào — lúc đó bạn tự ghi vào.
+
+Lưu ý: đây chính là phần được ghi vào ô **"Ghi chú"** của nhà cung cấp khi lưu sang hệ thống, nên sửa ở đây là sửa luôn cho bản ghi NCC. Dòng để trống sẽ bị bỏ qua khi lưu.
 
 ![Khối thông tin nhà cung cấp và bảng giá sửa được](../images/nhap-gia-ncc-buoc8.png)
 > 📸 Cần chụp: một file đã bóc xong — khối "Thông tin nhà cung cấp" đã điền phía trên, các bảng giá bên dưới (lý tưởng là đang bấm vào một ô để thấy viền sáng lên, chứng tỏ sửa trực tiếp được) và khối "Điều kiện chung".

@@ -12,6 +12,9 @@
   // thì r.json() chỉ ném "Unexpected token '<'", che mất status thật (524 quá giờ, 502 app chết…).
   const docJson = (r) => window.tourkitUtil.jsonHoacLoi(r);
   const cellText = (c) => c == null ? '' : (typeof c === 'number' ? fmtNum(c) : String(c));
+  // Ô nhập cao theo nội dung. Điều kiện chung hay là câu dài ("Giá chưa bao gồm…"), nhét vào ô một
+  // hàng thì chữ cuộn ngang và người sửa không đọc được chỗ mình đang gõ.
+  const fitRows = (el) => { if (!el) return; el.style.height = 'auto'; el.style.height = (el.scrollHeight + 2) + 'px'; };
 
   const MAX_FILES = 10;
   const CONCURRENCY = 3;   // giới hạn call song song sang AI để không burst quota
@@ -203,6 +206,16 @@
           : ({ ...t, rows: t.rows.map((row, j) => j !== ri ? row : row.map((c, k) => k === ci ? v : c)) }))
       }
     }));
+    // Điều kiện chung — mảng chuỗi, mỗi phần tử một ý. Khối này KHÔNG phải phần trang trí: lúc lưu
+    // nó được ghép thành ô "Ghi chú" của nhà cung cấp bên CRM, nên phải sửa được như mọi ô khác.
+    // AI bóc từ báo giá thường dính dòng rác (số trang, tên file) hoặc bỏ sót một điều kiện, mà
+    // trước đây chỉ hiện ra để đọc — người dùng phải vào CRM gõ lại tay toàn bộ.
+    const patchConds = (fn) => patchItem(activeIdx, it => ({
+      quote: { ...it.quote, conditions: fn(Array.isArray(it.quote?.conditions) ? it.quote.conditions : []) },
+    }));
+    const setCond = (i, v) => patchConds(cs => cs.map((c, j) => (j === i ? v : c)));
+    const addCond = () => patchConds(cs => [...cs, '']);
+    const delCond = (i) => patchConds(cs => cs.filter((_, j) => j !== i));
     const setActiveServiceId = (v) => patchItem(activeIdx, { serviceId: v });
     const setActivePcode = (v) => patchItem(activeIdx, { pcode: v });
 
@@ -439,15 +452,52 @@
                 </div>
               ))}
 
-              {/* Điều kiện chung */}
-              {(active.quote.conditions || []).length > 0 && (
-                <div style={_card}>
-                  <p style={_cardLabel}>Điều kiện chung · {active.quote.conditions.length}</p>
-                  <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--text-2)', fontSize: 13, lineHeight: 1.75, display: 'grid', gap: 4 }}>
-                    {active.quote.conditions.map((c, i) => <li key={i}>{c}</li>)}
-                  </ul>
-                </div>
-              )}
+              {/* Điều kiện chung — SỬA ĐƯỢC. Hiện cả khi rỗng, vì AI bóc trượt điều kiện là chuyện
+                  thường; không có khối trống kèm nút "Thêm dòng" thì người dùng không có đường nào
+                  tự ghi vào, phải sang CRM gõ tay. */}
+              {(() => {
+                const conds = Array.isArray(active.quote.conditions) ? active.quote.conditions : [];
+                return (
+                  <div style={_card}>
+                    <p style={_cardLabel}>Điều kiện chung · {conds.length}</p>
+                    {conds.length === 0 ? (
+                      <p style={{ ..._muted, fontSize: 12.5, margin: '0 0 10px' }}>
+                        AI không bóc được điều kiện nào từ file này — bấm “Thêm dòng” để tự ghi.
+                      </p>
+                    ) : (
+                      <div style={{ display: 'grid', gap: 6 }}>
+                        {conds.map((c, i) => (
+                          // key gắn activeIdx: đổi file là ô nhập dựng lại, nếu không chiều cao
+                          // của file trước còn dính lại cho nội dung mới.
+                          <div key={activeIdx + ':' + i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                            <span style={{ ..._muted, fontSize: 13, lineHeight: '34px', flex: '0 0 auto' }}>•</span>
+                            <textarea
+                              value={c} rows={1} ref={fitRows}
+                              onChange={e => { setCond(i, e.target.value); fitRows(e.target); }}
+                              placeholder="Nội dung điều kiện"
+                              style={{ flex: '1 1 auto', minWidth: 0, resize: 'none', overflow: 'hidden',
+                                       padding: '7px 9px', borderRadius: 6, fontSize: 13, lineHeight: 1.6,
+                                       fontFamily: 'inherit', border: '1px solid var(--border)',
+                                       background: 'var(--bg)', color: 'var(--text)' }}
+                              onFocus={e => { e.target.style.borderColor = 'var(--accent)'; }}
+                              onBlur={e => { e.target.style.borderColor = 'var(--border)'; }} />
+                            <button onClick={() => delCond(i)} title="Xoá dòng này" aria-label="Xoá dòng này"
+                                    style={{ flex: '0 0 auto', width: 30, height: 32, lineHeight: '30px', padding: 0,
+                                             borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer',
+                                             background: 'var(--bg)', color: 'var(--text-3)', fontSize: 16 }}>×</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <button className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={addCond}>
+                      <Icon name="plus" size={13} /> Thêm dòng
+                    </button>
+                    <p style={{ ..._muted, fontSize: 11.5, margin: '10px 0 0' }}>
+                      Phần này được ghi vào ô “Ghi chú” của nhà cung cấp khi lưu vào hệ thống. Dòng để trống sẽ bị bỏ qua.
+                    </p>
+                  </div>
+                );
+              })()}
 
               {active.meta && (
                 <p style={{ ..._muted, fontSize: 12, marginTop: 4 }}>
