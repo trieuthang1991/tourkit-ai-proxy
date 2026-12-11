@@ -281,12 +281,15 @@ public static class QuotaOrderEndpoints
             ? TourkitAiProxy.Infrastructure.Security.Crypton.Decrypt(v.Substring(4))
             : v;
 
+    // BẢO MẬT (sự cố 2026-12-10): trước đây thiếu Admin:Token thì trả true → prod không có mục Admin
+    // nên API quản trị đơn nạp lượt mở cho cả Internet. Giờ thiếu token = đóng hẳn (fail-closed).
     private static bool AdminOk(HttpContext ctx, IConfiguration cfg)
     {
-        var expected = cfg["Admin:Token"];
-        if (string.IsNullOrWhiteSpace(expected)) return true;
-        var got = ctx.Request.Headers["X-Admin-Token"].FirstOrDefault();
-        return string.Equals(expected, got, StringComparison.Ordinal);
+        var expected = ResolveSecret(cfg["Admin:Token"]);
+        if (string.IsNullOrWhiteSpace(expected)) return false;
+        var got = ctx.Request.Headers["X-Admin-Token"].FirstOrDefault() ?? "";
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(expected), System.Text.Encoding.UTF8.GetBytes(got));
     }
 
     /// <summary>

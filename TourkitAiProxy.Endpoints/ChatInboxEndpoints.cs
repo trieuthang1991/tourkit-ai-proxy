@@ -1427,7 +1427,9 @@ public static class ChatInboxEndpoints
                 return Results.BadRequest(new { error = "Tệp quá 15MB" });
 
             var laAnh = (tep.ContentType ?? "").StartsWith("image/", StringComparison.OrdinalIgnoreCase);
-            var duoi = Path.GetExtension(tep.FileName);
+            var duoi = UploadExtensionPolicy.SafeExtension(tep.FileName, tep.ContentType, UploadExtensionPolicy.ChatExtensions);
+            if (duoi is null)
+                return Results.BadRequest(new { error = "Loại tệp không được phép gửi" });
             var key = $"chat/{a.TenantId}/{id}/{Guid.NewGuid():N}{duoi}";
 
             await using var s = tep.OpenReadStream();

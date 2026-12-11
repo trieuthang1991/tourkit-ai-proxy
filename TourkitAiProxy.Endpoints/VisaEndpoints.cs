@@ -36,6 +36,10 @@ public static class VisaEndpoints
 
     private static bool IsAllowed(string contentType, string fileName)
     {
+        // Đuôi tệp là điều kiện BẮT BUỘC (tệp được lưu xuống đĩa với tên gốc) — trước đây chỉ cần khai
+        // Content-Type image/png là lưu được x.aspx. MIME chỉ còn là điều kiện bổ sung bên dưới.
+        if (UploadExtensionPolicy.SafeExtension(fileName, contentType, UploadExtensionPolicy.VisaExtensions) is null)
+            return false;
         if (ImageTypes.Contains(contentType)) return true;
         if (string.Equals(contentType, PdfType, StringComparison.OrdinalIgnoreCase)) return true;
         if (string.Equals(contentType, DocxType, StringComparison.OrdinalIgnoreCase)) return true;
