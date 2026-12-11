@@ -252,6 +252,18 @@ TkInternalChat.setEntityLinks({
 });
 ```
 
+Người đang xem **không có quyền** xem bản ghi (vd thành viên phòng đơn nhưng không được phân quyền xem đơn đó) → khai
+thêm `canOpen`: trả `false` (hoặc Promise false) thì nút **Mở đơn** mờ, không bấm được. Widget hỏi 1 lần / bản ghi,
+nhớ tới khi gọi lại `setEntityLinks`; đang chờ trả lời cũng mờ; hàm lỗi = coi như không có quyền. Không khai → như cũ.
+
+```js
+TkInternalChat.setEntityLinks({ order: openOrder }, {
+  canOpen: function (type, id) { return fetch('/order-access?key=' + encodeURIComponent(id)).then(r => r.json()).then(d => d.ok); }
+});
+```
+
+Nút mờ chỉ là giao diện — trang nhúng vẫn phải tự kiểm quyền khi mở bản ghi.
+
 Chỉ có **tên** người phụ trách, không có mã? Dò bằng `findUserIds`:
 
 ```js
@@ -304,7 +316,7 @@ Mọi hàm `open*` trả `Promise<{ roomId }>`, hỏng thì reject `Error` (thô
 | `openDirect(userId, opts)` | Nhắn 1-1 |
 | `openGroup({title, members}, opts)` | Tạo nhóm mới |
 | `openByKey(key, {title, members, data}, opts)` | Phòng khoá tự đặt (`data` như §3) |
-| `setEntityLinks({ order: fn(id), deal: fn(id) })` | Hàm mở bản ghi cho nút **Mở đơn** / **Mở cơ hội** |
+| `setEntityLinks({ order: fn(id), deal: fn(id) }, { canOpen? })` | Hàm mở bản ghi cho nút **Mở đơn** / **Mở cơ hội**; `canOpen(type, id)` false → nút mờ |
 | `openRoom(roomId, opts)` | Mở phòng đã có theo mã phòng |
 | `findUserIds(names)` | Dò mã người theo tên → `{ ids, unmatched }` |
 | `renameRoom(roomId, title)` | Đổi tên (không áp cho 1-1) |

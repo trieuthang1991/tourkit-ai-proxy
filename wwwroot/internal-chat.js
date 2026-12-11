@@ -40,6 +40,9 @@
  *   TkInternalChat.setLauncherVisible(true|false)
  *   TkInternalChat.setEntityLinks({ order: (id) => …, deal: (id) => … })   tự mở bản ghi (vd có đăng nhập sẵn);
  *     thắng data-order-url / data-deal-url
+ *   TkInternalChat.setEntityLinks({ order: fn }, { canOpen: (type, id) => Promise<boolean> | boolean })
+ *     trang nhúng báo người đang xem có quyền mở bản ghi không (vd không được phân quyền xem đơn) → false thì nút
+ *     "Mở đơn" mờ, không bấm được. Hỏi 1 lần / bản ghi (nhớ tới khi gọi lại setEntityLinks); đang hỏi cũng mờ.
  *   TkInternalChat.destroy()                                   gỡ hẳn (đăng xuất)
  *   info.owner + info.ownerSig (openEntity order/company): trưởng nhóm = người tạo bản ghi, do CRM ký HMAC bằng
  *     chung secret SSO trên "{tenant}|{order|company}:{mã}|{owner}". Thiếu/sai chữ ký → người tạo phòng làm trưởng nhóm.
@@ -69,6 +72,8 @@
   const LINK_URL = { order: scriptEl.getAttribute('data-order-url') || '', deal: scriptEl.getAttribute('data-deal-url') || '' };
   const LINK_LABEL = { order: 'Mở đơn', deal: 'Mở cơ hội' };
   let entityOpeners = {};   // setEntityLinks({ order: fn(id), deal: fn(id) }) — thắng mẫu link
+  let entityCanOpen = null; // setEntityLinks(map, { canOpen }) — quyền mở bản ghi do trang nhúng trả lời
+  const entityAccess = new Map(); // "type:id" → true | false | 'wait'
   // Trang Chat riêng (kiểu Messenger): data-page-url = đường dẫn trang đó → ô chat nhỏ có nút "Mở trong trang Chat".
   // data-page-mount = id phần tử trên CHÍNH trang đó → widget vẽ vào phần tử ấy thành 3 cột thay vì khung nổi.
   const PAGE_URL = scriptEl.getAttribute('data-page-url') || '';
@@ -257,6 +262,7 @@
     .pri:hover{background:#18329a}.pri:disabled{opacity:.55;cursor:default}
     .sec{height:30px;padding:0 10px;border:1px solid #d5d9e0;border-radius:6px;background:#fff;color:#11151c;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;flex-shrink:0}
     .sec.lk{gap:5px;color:#1f3fbf}.sec.lk:hover{border-color:#1f3fbf}
+    .sec.lk.off,.ib.off{opacity:.45;cursor:not-allowed}.sec.lk.off:hover{border-color:#d5d9e0}.ib.off:hover{background:transparent;color:#5b6270}
     a.ib{color:inherit}
     .sec:hover{background:#eef1fc}
     .tools{padding:12px 16px 8px;display:flex;flex-direction:column;gap:10px}
@@ -1095,9 +1101,28 @@
     const tpl = LINK_URL[t];
     if (!fn && !tpl) return null;
     const kids = compact ? [icon('pop', 16)] : [icon('pop', 14), label];
+    const access = entityAccessOf(t, id);
+    if (access !== true) {
+      const tip = access === 'wait' ? 'Đang kiểm tra quyền xem…' : 'Bạn không có quyền xem ' + (t === 'order' ? 'đơn hàng' : 'bản ghi') + ' này';
+      return el('button', { class: (compact ? 'ib' : 'sec lk') + ' off', type: 'button', disabled: true, 'aria-disabled': 'true', title: tip, 'aria-label': tip }, ...kids);
+    }
     const attrs = { class: compact ? 'ib' : 'sec lk', title: label + ' ' + id, 'aria-label': label + ' ' + id };
     if (fn) return el('button', { ...attrs, type: 'button', on: { click: () => { try { fn(String(id)); } catch (e) { console.error('[tk-chat] mở bản ghi', e); } } } }, ...kids);
     return el('a', { ...attrs, href: tpl.replace('{id}', encodeURIComponent(id)), target: '_blank', rel: 'noopener' }, ...kids);
+  }
+
+  /// Quyền mở bản ghi: không khai canOpen → luôn mở được (như trước). Có → hỏi trang nhúng 1 lần / bản ghi, trong lúc
+  /// chờ trả 'wait' (nút mờ), có kết quả thì vẽ lại. Lỗi khi hỏi = không cho mở (an toàn hơn mở nhầm).
+  function entityAccessOf(t, id) {
+    if (!entityCanOpen) return true;
+    const k = t + ':' + id;
+    if (entityAccess.has(k)) return entityAccess.get(k);
+    entityAccess.set(k, 'wait');
+    const fn = entityCanOpen;
+    Promise.resolve().then(() => fn(t, String(id)))
+      .then((ok) => !!ok, (e) => { console.error('[tk-chat] kiểm quyền mở bản ghi', e); return false; })
+      .then((ok) => { if (dead || fn !== entityCanOpen) return; entityAccess.set(k, ok); render(); });
+    return 'wait';
   }
 
   /// Nút ⋯ của một phòng: gom việc ít dùng (cấu hình, mở chỗ khác, xoá phía tôi) cho tiêu đề còn chỗ
@@ -2064,8 +2089,10 @@
       return () => listeners[ev].delete(fn);
     },
     setLauncherVisible(v) { st.launcher = !!v; render(); },
-    setEntityLinks(map) {
+    setEntityLinks(map, opts) {
       entityOpeners = {};
+      entityCanOpen = opts && typeof opts.canOpen === 'function' ? opts.canOpen : null;
+      entityAccess.clear();
       for (const t of Object.keys(LINK_LABEL)) if (map && typeof map[t] === 'function') entityOpeners[t] = map[t];
       render();
     },
