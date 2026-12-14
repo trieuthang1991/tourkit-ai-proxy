@@ -88,18 +88,6 @@ Việc gì không tra được ở bảng trên thì hỏi `codegraph explore "<
 
 ---
 
-<!-- Khoi duoi day do `codegraph` tu quan ly qua cap marker. DUNG tach ra file khac:
-     lan cai/nang cap ke tiep no tim marker trong CHINH file nay de ghi de. -->
-
-<!-- codegraph:start -->
-# CodeGraph — Code Intelligence
-
-This project is indexed by **CodeGraph** (`@colbymchenry/codegraph`) — a local SQLite knowledge graph in `.codegraph/` (no embeddings, no API key, fully offline). The index **auto-syncs as you edit**, so it's normally fresh with no manual re-index step. Use it to understand code, assess impact, and navigate safely before editing.
-
-Two ways in:
-- **MCP tool** `mcp__codegraph__codegraph_explore` — one call returns the relevant symbols' verbatim, line-numbered source **plus** their call paths **plus** a blast-radius summary (replaces a grep + Read loop).
-- **CLI** `codegraph <cmd>` — `explore` / `query` / `node` / `callers` / `callees` / `impact` / `status`.
-
 ## Quy trình mỗi task: test + tối ưu hiệu năng (BẮT BUỘC)
 
 Mỗi task phải tự test và đo theo thứ tự sau. Báo cáo cuối phải ghi rõ đã test gì, số liệu đo, và **chưa test được gì**.
@@ -121,6 +109,39 @@ Mỗi task phải tự test và đo theo thứ tự sau. Báo cáo cuối phải
 **Tối ưu tầng code:** không N+1 (không gọi DB/HTTP trong vòng lặp), không ném exception trong vòng lặp nóng, cache dữ liệu đọc nhiều ít đổi, EF dùng `AsNoTracking` + chỉ chọn cột cần, không `ToList()` sớm, async không chặn (`.Result`/`.Wait()`). **UI:** debounce tìm kiếm ~300ms + bỏ kết quả trả về muộn, danh sách phân trang/"Tải thêm".
 
 **Task xuất file (Word/PDF/Excel):** tái hiện bằng đúng bản ghi lỗi và xem dữ liệu gốc trước (lỗi export đa phần do dữ liệu bẩn); làm sạch ở tầng chung; một field hỏng chỉ được làm trống field đó, không làm hỏng cả file; export lại ca lỗi + 1–2 mẫu khác và mở file kiểm tra định dạng.
+
+## 3 câu BẮT BUỘC trước khi báo xong
+
+Làm xong code, TRƯỚC KHI báo cáo phải tự đặt và trả lời ba câu dưới, chỗ nào chưa đạt thì sửa luôn
+rồi mới báo — đừng để người dùng phải hỏi "đã tối ưu chưa?".
+
+1. **Tối ưu code chưa?** — còn đoạn thừa, điều kiện/ternary vô nghĩa, khối `{ }` dư, code chết,
+   biến không dùng, comment lệch chỗ không.
+2. **Tối ưu hiệu năng / hiệu suất chưa?** — round-trip DB/HTTP, N+1, query plan (Seek hay Scan),
+   số lần truy vấn THẬT SỰ chạy (câu con đặt trong SELECT có thể lặp theo từng dòng ứng viên →
+   nhấc ra biến), RAM có phình vô hạn, lock, I/O thừa, log tràn, chi phí trên đường nóng mỗi
+   request. Phía UI/JS: sự kiện bắn dồn dập đã gom theo nhịp vẽ chưa, có ghi DOM trùng giá trị không.
+3. **Clean code chưa — và ĐÃ DÙNG HÀM CÓ SẴN CHƯA, hay tự đẻ code mới thành rác?** Trước khi viết
+   hàm/truy vấn mới phải đọc hàm gọi nó và các hàm bên cạnh: đã có helper / DbContext / query cùng
+   bảng cùng id thì DÙNG CHUNG, không mở context riêng, không chép lại logic đã có. Đặt đúng tầng,
+   đặt tên rõ, không trùng lặp.
+
+Rà diff của CHÍNH MÌNH như review PR người khác: đọc lại toàn bộ diff trước khi báo, sửa xong đọc
+lại cả hàm chứ không chỉ dòng vừa đổi, và tự hỏi bản vá của mình có đẻ ra vấn đề mới không.
+
+Báo cáo cuối phải có mục ngắn **"Đã rà"**: đã kiểm gì, sửa gì, và cố ý KHÔNG đổi gì (kèm lý do).
+
+<!-- Khoi duoi day do `codegraph` tu quan ly qua cap marker. DUNG tach ra file khac:
+     lan cai/nang cap ke tiep no tim marker trong CHINH file nay de ghi de. -->
+
+<!-- codegraph:start -->
+# CodeGraph — Code Intelligence
+
+This project is indexed by **CodeGraph** (`@colbymchenry/codegraph`) — a local SQLite knowledge graph in `.codegraph/` (no embeddings, no API key, fully offline). The index **auto-syncs as you edit**, so it's normally fresh with no manual re-index step. Use it to understand code, assess impact, and navigate safely before editing.
+
+Two ways in:
+- **MCP tool** `mcp__codegraph__codegraph_explore` — one call returns the relevant symbols' verbatim, line-numbered source **plus** their call paths **plus** a blast-radius summary (replaces a grep + Read loop).
+- **CLI** `codegraph <cmd>` — `explore` / `query` / `node` / `callers` / `callees` / `impact` / `status`.
 
 ## Always Do
 
