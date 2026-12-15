@@ -15,6 +15,11 @@ Những cập nhật gần đây của TRAV-AI, viết cho người dùng. Mới
 
 ## 🔜 Sắp có
 - **Kết nối AI.** Bạn sẽ có thể hỏi số liệu TourKit ngay trong Claude hay Cursor mà mình đang dùng: tạo một khoá riêng cho từng thiết bị ở mục "Kết nối AI", dán vào công cụ, rồi hỏi doanh thu, công nợ, khách hàng… như đang trò chuyện với trợ lý số liệu. Bạn tự thu hồi khoá bất cứ lúc nào. Tính năng sẽ được mở dần.
+- **Nhờ Claude và ChatGPT làm việc thay bạn, không chỉ hỏi số liệu.** Khi đã kết nối TourKit, bạn có thể nói
+  "tạo lịch hẹn với khách Lan 9h sáng mai", "giao việc gọi lại khách cho anh Hùng", "kiểm tra mail mới",
+  "trả lời mail của khách này", "đánh giá khách Minh" hay "chấm điểm cơ hội của chị Thủy" — giống hệt trợ lý
+  TRAVAI. Trước mỗi lần ghi vào CRM hoặc gửi thư, ứng dụng luôn hỏi bạn đồng ý; mọi việc làm theo đúng quyền
+  tài khoản của bạn. Lịch hẹn và việc được tạo trong CRM sau ít phút.
 - **Kết nối TourKit thẳng trong Claude và ChatGPT.** Không cần tạo hay dán khoá: thêm TourKit vào Claude hoặc ChatGPT, đăng nhập tài khoản TRAV-AI của bạn rồi bấm "Cho phép" là hỏi được số liệu ngay. Ở mục "Kết nối AI" bạn thấy những ứng dụng đã kết nối, lần dùng gần nhất, và ngắt kết nối bất cứ lúc nào chỉ với hai lần bấm.
 
 ---

@@ -134,6 +134,10 @@ public static class McpOAuthEndpoints
                     ["logoUri"] = HttpsOrNull(r.LogoUri),
                     ["redirectHost"] = HostOf(r.RedirectUri),
                     ["scope"] = r.Scope,
+                    // Bật hành động thì trang đồng ý phải nói thẳng là ứng dụng được ghi CRM + gửi thư — không
+                    // được để người dùng tưởng mình chỉ cho phép "đọc số liệu".
+                    ["actions"] = ctx.RequestServices?.GetService<IConfiguration>() is { } cfg
+                                  && Services.Bootstrap.FeatureFlags.McpActions(cfg),
                 });
             case McpAuthorizeOutcome.RedirectError when !string.IsNullOrEmpty(v.RedirectUrl):
                 return Json(200, new JsonObject { ["kind"] = "redirect", ["url"] = v.RedirectUrl });

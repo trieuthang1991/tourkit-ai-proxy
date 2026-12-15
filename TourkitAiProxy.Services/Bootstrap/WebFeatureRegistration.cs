@@ -32,7 +32,7 @@ public static class WebFeatureRegistration
         s.AddGiongNoi();
         s.AddThamDinhVisa();
         s.AddWorkerNen(cfg);
-        if (FeatureFlags.Mcp(cfg)) s.AddMcp(FeatureFlags.McpOAuth(cfg));
+        if (FeatureFlags.Mcp(cfg)) s.AddMcp(FeatureFlags.McpOAuth(cfg), cfg);
         return s;
     }
 
@@ -46,13 +46,14 @@ public static class WebFeatureRegistration
     /// chạy MỖI request — "hôm nay" trong chỉ dẫn luôn đúng ngày.</item>
     /// <item>Giới hạn tần suất móc vào <c>tools/call</c> (không đếm initialize/tools/list). Chưa xác thực
     /// mà lọt tới đây (không thể, middleware chặn trước) thì vẫn từ chối — đóng cửa là mặc định.</item>
-    /// <item>Tool: 20 tool ĐỌC sinh từ <c>ChatTools.All</c> (<c>Mcp.McpToolCatalog</c>). Tool hành động
-    /// là đợt sau, sau cờ <c>Features:McpActions</c>.</item>
+    /// <item>Tool: 20 tool ĐỌC sinh từ <c>ChatTools.All</c> (<c>Mcp.McpToolCatalog</c>), cộng các hành động
+    /// trợ lý (<c>Mcp.McpActionCatalog</c>) khi bật cờ <c>Features:McpActions</c>. Danh mục chốt lúc khởi động:
+    /// đổi cờ phải recycle app pool.</item>
     /// </list>
     /// </summary>
     /// <param name="oauthOn"><c>FeatureFlags.McpOAuth</c> có hiệu lực → cổng <c>/mcp</c> nhận thêm access token
     /// OAuth (<c>tkoat_</c>) và mọi 401 kèm <c>resource_metadata</c>. Tắt → hành vi giai đoạn 1 nguyên vẹn.</param>
-    private static void AddMcp(this IServiceCollection s, bool oauthOn)
+    private static void AddMcp(this IServiceCollection s, bool oauthOn, IConfiguration cfg)
     {
         s.AddSingleton<Infrastructure.Mcp.IMcpTokenStore, Infrastructure.Mcp.McpTokenRepository>();
         s.AddSingleton<Infrastructure.Mcp.IMcpOAuthStore, Infrastructure.Mcp.McpOAuthRepository>();
@@ -106,12 +107,14 @@ public static class WebFeatureRegistration
                 // theo từng lời gọi nên dùng chung được cho mọi request không trạng thái.
                 o.ToolCollection = new();
                 foreach (var tool in Mcp.McpToolCatalog.Create()) o.ToolCollection.Add(tool);
+                foreach (var tool in Mcp.McpActionCatalog.Create(cfg)) o.ToolCollection.Add(tool);
             })
             .WithHttpTransport(o =>
             {
+                var actionsOn = FeatureFlags.McpActions(cfg);
                 o.ConfigureSessionOptions = (_, opts, _) =>
                 {
-                    opts.ServerInstructions = Mcp.McpServerInstructions.Build(DateTime.UtcNow);
+                    opts.ServerInstructions = Mcp.McpServerInstructions.Build(DateTime.UtcNow, actionsOn);
                     return Task.CompletedTask;
                 };
             })
