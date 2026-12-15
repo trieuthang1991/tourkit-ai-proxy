@@ -144,6 +144,10 @@
         <div className="oc-box oc-perm">
           <small>Quyền được cấp</small>
           Đọc số liệu kinh doanh TourKit (doanh thu, khách hàng, cơ hội, tour…) theo đúng quyền của tài khoản bạn.
+          {info.actions ? (
+            <> Thực hiện thay bạn: giao việc, tạo lịch hẹn, gửi và trả lời email từ hộp thư của bạn, đánh giá khách và chấm điểm cơ hội.
+              Ứng dụng sẽ hỏi bạn trước mỗi lần ghi vào CRM hoặc gửi thư.</>
+          ) : null}
         </div>
         {info.redirectHost ? (
           <div className="oc-box"><small>Sau khi xong sẽ quay về</small>{info.redirectHost}</div>
