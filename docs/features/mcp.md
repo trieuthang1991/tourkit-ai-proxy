@@ -2,6 +2,8 @@
 
 > Giai đoạn 1: **chỉ đọc**. Nhân viên cắm Claude Code / Cursor / Claude Desktop vào TourKit để hỏi số liệu
 > CRM ngay trong công cụ AI của mình. Cờ `Features:Mcp` (mặc định TẮT).
+> Giai đoạn 1b: **hành động** (giao việc, tạo lịch hẹn, thư, đánh giá khách, chấm deal) sau cờ
+> `Features:McpActions` — xem mục "Hành động" cuối file.
 > Kiến trúc chung và luật đặt file: [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## Là gì
@@ -58,7 +60,7 @@ song song. Thêm/sửa tool ở `ChatTools` thì MCP tự theo. Mỗi tool gọi
 | Cờ | Mặc định | Ý nghĩa |
 |---|---|---|
 | `Features:Mcp` | tắt | Bật `/mcp`, `/api/v1/mcp/tokens*` và mục menu. Tắt: trang giao diện hiện "chưa mở", menu ẩn; còn `/mcp` và `/api/v1/mcp/tokens*` trả 404 JSON |
-| `Features:McpActions` | tắt | Giai đoạn 1b (hành động ghi). Chưa dùng ở giai đoạn 1 |
+| `Features:McpActions` | tắt | Giai đoạn 1b: mở các hành động trợ lý TRAVAI qua MCP (mục "Hành động"). Đọc lúc khởi động — đổi cờ phải recycle app pool |
 | `Features:McpOAuth` | tắt | Kết nối Claude.ai / ChatGPT bằng OAuth. Chỉ có hiệu lực khi `Features:Mcp` bật **và** `Mcp:PublicBaseUrl` hợp lệ — xem mục OAuth bên dưới |
 
 ## Bật trên prod
@@ -196,4 +198,29 @@ trên server cổng riêng với phiên staging. Cách chạy ở đầu file; c
 - Nhiều instance: thu hồi (người dùng ngắt kết nối hay máy chủ tự thu hồi) có hiệu lực ngay trên instance xử lý
   yêu cầu đó, nhưng instance khác trễ tối đa 60 giây (như khoá tay) — chưa có kênh báo chéo.
 - Chưa dọn mã/grant hết hạn tự động.
-- Chưa có hành động ghi (giai đoạn 1b, sau cờ `Features:McpActions`).
+- Hành động ghi nằm sau cờ `Features:McpActions` (mục dưới).
+
+## Hành động (giai đoạn 1b, cờ `Features:McpActions`)
+
+Bật cờ thì `tools/list` có thêm đúng các hành động TRAVAI đang mở (`ActionTools.Enabled` — cờ con như
+`Features:MeetingBrief` vẫn áp dụng): `check_mail`, `send_mail_reply`, `compose_mail`, `review_customer`,
+`prepare_meeting`, `score_deal`, `assign_task`, `create_appointment`. Mã: `Services/Mcp/McpActionCatalog.cs`
+(tool + thực thi), `Domain/Mcp/McpActionSchemas.cs` (schema, ép tham số, mã chống trùng). **Không thêm bảng/cột.**
+
+- **Chạy bằng chính `ActionExecutor` của TRAVAI** với phiên TourKit của người gọi (`McpCaller.SessionId` →
+  `GetValidJwtAsync`). Quyền giống hệt TRAVAI: giao việc / tạo lịch kiểm `TaoViec` / `TaoNhacHen` trước khi vào
+  `dbo.CrmActionQueue`; khách/deal/thư theo quyền và hộp thư của chính người đó. MCP không có đường quyền riêng.
+- **Xác nhận.** Không có thẻ "Xác nhận" như TRAVAI. Thay bằng: tool ghi/gửi (`NeedsConfirm`) khai
+  `readOnlyHint: false` → ChatGPT/Claude tự hỏi người dùng trước khi chạy; mô tả tool + chỉ dẫn máy chủ bắt mô hình
+  trình bày đầy đủ và chờ đồng ý.
+- **Chống gửi trùng.** `ActionId` = băm (loại+Id người gọi, hành động, tham số, phút UTC). Máy khách gửi lại cùng lời
+  gọi trong cùng phút → executor trả kết quả đã nhớ, không gửi thư / tạo việc lần hai. Bộ nhớ này là RAM của
+  instance: nhiều instance thì lời gọi lại rơi sang máy khác vẫn có thể chạy lần hai.
+- **Hai tool gửi thư khác TRAVAI:** nhận nội dung đã soạn (`send_mail_reply`: `mailId`, `replyText`;
+  `compose_mail`: `to`, `subject`, `text`) vì chính ChatGPT/Claude soạn thư cùng người dùng — không có pha đề xuất
+  phía máy chủ.
+- **`create_appointment.staffName`** được đổi tên → id (`ActionResolver.ResolveStaffAsync`) trước khi chạy; mơ hồ thì
+  trả lỗi kèm danh sách để mô hình hỏi lại người dùng.
+- **`check_mail`** trả danh sách thư rút gọn (id, người gửi, tiêu đề, loại, tóm tắt AI) — không kèm thân thư.
+- Trang đồng ý OAuth đọc `actions` từ `authorize-info` và ghi thêm các quyền hành động khi cờ bật.
+- Giới hạn 60 lời gọi/phút dùng chung với tool đọc.

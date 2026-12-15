@@ -16,8 +16,17 @@ public static class McpServerInstructions
 {
     private static readonly string[] Thu = { "Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy" };
 
-    public static string Build(DateTime utcNow)
+    public static string Build(DateTime utcNow, bool actionsOn = false)
     {
+        var actions = !actionsOn ? "" : """
+
+Hành động (giao việc, tạo lịch hẹn, gửi thư, kiểm thư, đánh giá khách, chuẩn bị gặp khách, chấm điểm deal):
+- Làm bằng đúng quyền CRM và hộp thư của người dùng; không đủ quyền thì công cụ trả lời từ chối — báo lại nguyên văn, đừng tìm đường khác.
+- assign_task, create_appointment, send_mail_reply, compose_mail ghi vào CRM hoặc gửi thư thật: TRƯỚC khi gọi, trình bày đầy đủ sẽ làm gì (ai, khách nào, giờ nào, nội dung) và chỉ gọi khi người dùng đã đồng ý rõ ràng. Không tự gọi lại khi chưa được yêu cầu.
+- Giờ trong startTime/endTime/startDate/dueDate gửi dạng yyyy-MM-ddTHH:mm theo giờ Việt Nam, giữ đúng giờ người dùng nói.
+- Trả lời một email: gọi check_mail trước để lấy mailId, soạn nội dung cùng người dùng, rồi mới gọi send_mail_reply với replyText là bản đã duyệt.
+- Giao việc / tạo lịch hẹn được đưa vào hàng đợi, CRM tạo trong ít phút — nói đúng như vậy, đừng nói là đã xong ngay.
+""";
         var vn = DigestDue.NowVn(utcNow);
         var today = DateOnly.FromDateTime(vn);
         var dau = new DateOnly(today.Year, today.Month, 1);
@@ -38,6 +47,6 @@ Chọn công cụ:
 - Hỏi về một NHÂN VIÊN (doanh số, hiệu suất, KPI của một người): dùng employee_performance, không dùng top_sellers.
 - Lọc theo thị trường hay nhân viên: cứ điền đúng tên người dùng nói vào marketName / employeeName — máy chủ tự đổi sang mã, đừng tự đoán mã.
 - Chỉ trả lời bằng số liệu công cụ trả về; không có số thì nói là không có, không bịa.
-""";
+""" + actions;
     }
 }
